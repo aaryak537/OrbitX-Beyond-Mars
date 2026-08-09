@@ -38,6 +38,7 @@ public class SettingsActivity extends AppCompatActivity {
         back=findViewById(R.id.btnBack);
         // Shared Preferences
         preferences = getSharedPreferences(PREF_NAME, MODE_PRIVATE);
+        GameData.init(this);
 
         // Load Saved Values
         switchMusic.setChecked(preferences.getBoolean("music", true));
@@ -47,30 +48,29 @@ public class SettingsActivity extends AppCompatActivity {
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent=new Intent(SettingsActivity.this, MainActivity.class);
-                startActivity(intent);
+                finish();
             }
         });
 
         SharedPreferences preferences =
                 getSharedPreferences("BeyondMarsSettings", MODE_PRIVATE);
 
-       // boolean musicEnabled = preferences.getBoolean("music", true);
+        // boolean musicEnabled = preferences.getBoolean("music", true);
 
-      //  if (musicEnabled) {
-            // Play background music
-          //  MusicManager.start(this);
-      //  }
-      //  boolean soundEnabled = preferences.getBoolean("sound", true);
+        //  if (musicEnabled) {
+        // Play background music
+        //  MusicManager.start(this);
+        //  }
+        //  boolean soundEnabled = preferences.getBoolean("sound", true);
 
-      //  if (soundEnabled) {
-            // Play button click sound
-      //  }
-       // boolean vibrationEnabled = preferences.getBoolean("vibration", true);
+        //  if (soundEnabled) {
+        // Play button click sound
+        //  }
+        // boolean vibrationEnabled = preferences.getBoolean("vibration", true);
 
-       // if (vibrationEnabled) {
-            // Vibrate device
-      //  }
+        // if (vibrationEnabled) {
+        // Vibrate device
+        //  }
 
         // Save Music
         switchMusic.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -128,10 +128,8 @@ public class SettingsActivity extends AppCompatActivity {
                 .setMessage("Warning! All buildings, resources, upgrades, and achievements will be permanently lost.")
                 .setPositiveButton("Erase Colony", (dialog, which) -> {
 
-                    SharedPreferences.Editor editor = preferences.edit();
-
-                    editor.clear();
-                    editor.apply();
+                    GameData.clear(this);
+                    preferences.edit().clear().apply();
 
                     Toast.makeText(this,
                             "Progress Reset Successfully!",

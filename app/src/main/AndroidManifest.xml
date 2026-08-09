@@ -60,5 +60,6 @@
             android:screenOrientation="landscape"
             android:exported="false" />
 
+        <activity android:name=".StatsActivity" />
     </application>
 </manifest>

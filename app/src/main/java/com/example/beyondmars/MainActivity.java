@@ -1,7 +1,6 @@
 package com.example.beyondmars;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -15,19 +14,18 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
 
-    Button btnPlay, btnContinue, btnHow;
-    ImageButton btnSettings, btnExit;
-    TextView txtCoins;
-    SharedPreferences preferences;
+    private Button btnPlay, btnContinue, btnHow;
+    private ImageButton btnSettings, btnExit;
+    private TextView txtCoins;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
-
         hideSystemUI();
-        preferences = getSharedPreferences("BeyondMars", MODE_PRIVATE);
+
+        GameData.init(this);
 
         btnPlay = findViewById(R.id.btnPlay);
         btnContinue = findViewById(R.id.btnContinue);
@@ -36,81 +34,62 @@ public class MainActivity extends AppCompatActivity {
         btnExit = findViewById(R.id.btnExit);
         txtCoins = findViewById(R.id.txtCoins);
 
-        loadCoins();
-        // PLAY
         btnPlay.setOnClickListener(v -> {
-           Intent intent = new Intent(MainActivity.this,
-                   PlanetsActivity.class);
-            startActivity(intent);
+            // PLAY always starts a fresh colony. CONTINUE is used for an existing save.
+            GameData.startNewGame(this);
+            startActivity(new Intent(this, PlanetsActivity.class));
         });
-        // CONTINUE
-        btnContinue.setOnClickListener(v -> {
-            boolean savedGame = preferences.getBoolean("SAVE_GAME", false);
 
-            if(savedGame){
-               Intent intent = new Intent(MainActivity.this,
-                       GameActivity.class);
-                intent.putExtra("CONTINUE", true);
-               startActivity(intent);
-            }else{
-                showMessage("No saved game found.");
+        btnContinue.setOnClickListener(v -> {
+            if (GameData.hasSavedGame(this)) {
+                startActivity(new Intent(this, GameActivity.class));
+            } else {
+                showMessage("No saved colony found.");
             }
         });
-        // HOW TO PLAY
-       // btnHow.setOnClickListener(v -> {
 
-          //  Intent intent = new Intent(MainActivity.this,
-            //        HowToPlayActivity.class);
+        btnHow.setOnClickListener(v -> showMessage(
+                "Tap Mars to mine Minerals. Earn Coins automatically, upgrade your colony, hire Workers, complete Missions and grow your Mars base."
+        ));
 
-         //   startActivity(intent);
-       // });
-        // SETTINGS
-        btnSettings.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this,
-                    SettingsActivity.class);
-            startActivity(intent);
-        });
-        // EXIT
+        btnSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         btnExit.setOnClickListener(v -> showExitDialog());
     }
-    private void loadCoins(){
 
-        int coins = preferences.getInt("COINS", 0);
-
-        txtCoins.setText(String.valueOf(coins));
+    @Override
+    protected void onResume() {
+        super.onResume();
+        GameData.init(this);
+        if (txtCoins != null) {
+            txtCoins.setText(String.valueOf(GameData.getCoins(this)));
+        }
+        if (btnContinue != null) {
+            btnContinue.setEnabled(GameData.hasSavedGame(this));
+            btnContinue.setAlpha(GameData.hasSavedGame(this) ? 1f : 0.55f);
+        }
     }
-    private void showMessage(String message){
 
-        new AlertDialog.Builder(this)
-                .setMessage(message)
-                .setPositiveButton("OK", null)
-                .show();
+    private void showMessage(String message) {
+        new AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show();
     }
-    private void showExitDialog(){
 
+    private void showExitDialog() {
         new AlertDialog.Builder(this)
                 .setTitle("Leaving Mars?")
                 .setMessage("Mission Control is waiting. Are you sure you want to leave your colony?")
                 .setCancelable(false)
-                .setPositiveButton("Yes", (dialog, which) -> {
-                    finishAffinity();
-                })
+                .setPositiveButton("Yes", (dialog, which) -> finishAffinity())
                 .setNegativeButton("No", null)
                 .show();
     }
-    private void hideSystemUI(){
 
+    private void hideSystemUI() {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
             getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller =
-                    getWindow().getInsetsController();
-
-            if(controller != null){
-                controller.hide(WindowInsets.Type.statusBars()
-                        | WindowInsets.Type.navigationBars());
-
-                controller.setSystemBarsBehavior(
-                        WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
             }
         }
     }

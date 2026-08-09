@@ -1,10 +1,14 @@
 package com.example.beyondmars;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -19,1590 +23,371 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Random;
 
+/**
+ * Main Beyond Mars gameplay screen.
+ * Step 2 polish: responsive feedback, building visibility, day/night ambience,
+ * haptics, level-up feedback and reliable pause/resume saving.
+ */
 public class GameActivity extends AppCompatActivity {
 
-    private LinearLayout missionPanel;
+    private ImageView imgBackground, imgAstronaut, imgStars;
+    private ImageView imgHQ, imgSolar, imgMine, imgGreenhouse, imgOxygen;
+    private FrameLayout floatingResourceContainer, particleContainer;
+    private LinearLayout missionPanel, colonyInfo;
 
-    private ImageView imgBackground;
-    private ImageView imgAstronaut;
-    private ImageView imgStars;
-
-    private FrameLayout floatingResourceContainer;
-    private FrameLayout particleContainer;
-
-    private TextView txtCoins;
-    private TextView txtMinerals;
-    private TextView txtEnergy;
-    private TextView txtLevel;
-    private TextView txtWorkers;
-    private TextView txtMission;
-    private TextView txtMissionProgress;
-    private TextView txtFloatingReward;
-    private TextView txtFloatingXP;
-    private TextView txtMineralRate;
-
+    private TextView txtCoins, txtMinerals, txtEnergy, txtLevel, txtWorkers;
+    private TextView txtMission, txtMissionProgress, txtFloatingReward, txtFloatingXP, txtMineralRate;
     private ProgressBar progressMission;
 
-    private ImageButton btnShop;
-    private ImageButton btnBuild;
-    private ImageButton btnWorkers;
-    private ImageButton btnRocket;
-    private ImageButton btnSettings;
+    private ImageButton btnShop, btnBuild, btnWorkers, btnRocket, btnSettings;
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Random random = new Random();
+    private boolean running = false;
 
-    // ============================================================
-    // GAME DATA
-    // ============================================================
-
-    private long coins = 0;
-    private long minerals = 0;
-
-    private int energy = 100;
-    private int maxEnergy = 100;
-
-    private int xp = 0;
-    private int level = 1;
-    private int workers = 0;
-
-
-    // ============================================================
-    // BUILDINGS
-    // ============================================================
-
-    private int hqLevel = 1;
-    private int solarLevel = 0;
-    private int mineLevel = 0;
-    private int greenhouseLevel = 0;
-    private int oxygenPlantLevel = 0;
-
-
-    // ============================================================
-    // GAME CONSTANTS
-    // ============================================================
-
-    /*
-     * Player tap:
-     * Energy -1
-     * Minerals +5
-     * XP +1
-     */
     private static final int TAP_ENERGY_COST = 1;
     private static final int TAP_MINERAL_GAIN = 5;
     private static final int TAP_XP_GAIN = 1;
-
-    /*
-     * Energy regeneration.
-     */
-    private static final int BASE_ENERGY_REGEN = 1;
-    private static final int ENERGY_REGEN_DELAY = 1000;
-
-    /*
-     * Idle production.
-     */
-    private static final int WORKER_INTERVAL = 2000;
-
-    /*
-     * Auto save.
-     */
-    private static final int AUTO_SAVE_INTERVAL = 10000;
-
-    /*
-     * Main game loop.
-     */
-    private static final int FRAME_DELAY = 16;
-
-    /*
-     * Combo.
-     */
-    private static final long COMBO_RESET_TIME = 1800;
-
-    /*
-     * Critical tap.
-     */
     private static final int CRITICAL_CHANCE = 10;
     private static final int CRITICAL_MULTIPLIER = 3;
-
-
-    // ============================================================
-    // STATS
-    // ============================================================
+    private static final long COMBO_RESET_TIME = 1800L;
+    private static final long DAY_NIGHT_CYCLE_MS = 90000L;
 
     private int combo = 0;
-    private long lastTapTime = 0;
-
-    private int tapCount = 0;
-    private int criticalTapCount = 0;
-
-    private long coinsSpent = 0;
-    private long totalEnergyProduced = 0;
-
-    private float totalPlaySeconds = 0;
-
-
-    // ============================================================
-    // MISSIONS
-    // ============================================================
-
-    private ArrayList<Mission> dailyMissions;
-    private ArrayList<Mission> storyMissions;
-
+    private long lastTapTime = 0L;
+    private long ambienceStart;
+    private int lastKnownLevel = 1;
     private Mission currentMission;
-
-
-    // ============================================================
-    // GAME STATE
-    // ============================================================
-
-    private boolean running = false;
-
-    private boolean dayMode = true;
-    private boolean soundEnabled = true;
-    private boolean vibrationEnabled = true;
-    private boolean musicEnabled = true;
-
-
-    // ============================================================
-    // RANDOM
-    // ============================================================
-
-    private final Random random = new Random();
-
-
-    // ============================================================
-    // HANDLERS
-    // ============================================================
-
-    private final Handler gameHandler =
-            new Handler(Looper.getMainLooper());
-
-    private final Handler energyHandler =
-            new Handler(Looper.getMainLooper());
-
-    private final Handler workerHandler =
-            new Handler(Looper.getMainLooper());
-
-    private final Handler autoSaveHandler =
-            new Handler(Looper.getMainLooper());
-
-
-    // ============================================================
-    // SAVE
-    // ============================================================
-
-    private SharedPreferences preferences;
-
-
-    // ============================================================
-    // ON CREATE
-    // ============================================================
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_game);
 
-        preferences = getSharedPreferences(
-                "BeyondMarsSave",
-                MODE_PRIVATE
-        );
+        hideSystemUI();
+        GameData.init(this);
+        MissionManager.initializeMissions(this);
+        lastKnownLevel = GameData.getLevel(this);
+        ambienceStart = System.currentTimeMillis();
 
         initializeViews();
-
-        loadGame();
-
-        MissionManager.initializeMissions();
-
-        dailyMissions =
-                MissionManager.getDailyMissions();
-
-        storyMissions =
-                MissionManager.getStoryMissions();
-
-        if (dailyMissions != null &&
-                !dailyMissions.isEmpty()) {
-
-            currentMission =
-                    dailyMissions.get(0);
-        }
-
         setupClickListeners();
-
-        updateMissionUI();
-
-        updateHUD();
+        refreshAll();
     }
-
-
-    // ============================================================
-    // INITIALIZE VIEWS
-    // ============================================================
 
     private void initializeViews() {
+        imgBackground = findViewById(R.id.imgBackground);
+        imgAstronaut = findViewById(R.id.imgAstronaut);
+        imgStars = findViewById(R.id.imgStars);
+        floatingResourceContainer = findViewById(R.id.floatingResourceContainer);
+        particleContainer = findViewById(R.id.particleContainer);
 
-        imgBackground =
-                findViewById(R.id.imgBackground);
+        imgHQ = findViewById(R.id.imgHQ);
+        imgSolar = findViewById(R.id.imgSolar);
+        imgMine = findViewById(R.id.imgMine);
+        imgGreenhouse = findViewById(R.id.imgGreenhouse);
+        imgOxygen = findViewById(R.id.imgOxygen);
 
-        imgAstronaut =
-                findViewById(R.id.imgAstronaut);
+        txtCoins = findViewById(R.id.txtCoins);
+        txtMinerals = findViewById(R.id.txtMinerals);
+        txtEnergy = findViewById(R.id.txtEnergy);
+        txtLevel = findViewById(R.id.txtLevel);
+        txtWorkers = findViewById(R.id.txtWorkers);
+        txtMineralRate = findViewById(R.id.txtMineralRate);
 
-        imgStars =
-                findViewById(R.id.imgStars);
+        missionPanel = findViewById(R.id.missionPanel);
+        colonyInfo = findViewById(R.id.colonyInfo);
+        txtMission = findViewById(R.id.txtMission);
+        txtMissionProgress = findViewById(R.id.txtMissionProgress);
+        progressMission = findViewById(R.id.progressMission);
 
-        floatingResourceContainer =
-                findViewById(
-                        R.id.floatingResourceContainer
-                );
+        txtFloatingReward = findViewById(R.id.txtFloatingReward);
+        txtFloatingXP = findViewById(R.id.txtFloatingXP);
 
-        particleContainer =
-                findViewById(
-                        R.id.particleContainer
-                );
-
-
-        // HUD
-
-        txtCoins =
-                findViewById(R.id.txtCoins);
-
-        txtMinerals =
-                findViewById(R.id.txtMinerals);
-
-        txtEnergy =
-                findViewById(R.id.txtEnergy);
-
-        txtLevel =
-                findViewById(R.id.txtLevel);
-
-        txtWorkers =
-                findViewById(R.id.txtWorkers);
-
-        txtMineralRate =
-                findViewById(R.id.txtMineralRate);
-
-
-        // Mission
-
-        missionPanel =
-                findViewById(R.id.missionPanel);
-
-        txtMission =
-                findViewById(R.id.txtMission);
-
-        txtMissionProgress =
-                findViewById(
-                        R.id.txtMissionProgress
-                );
-
-        progressMission =
-                findViewById(
-                        R.id.progressMission
-                );
-
-
-        // Floating text
-
-        txtFloatingReward =
-                findViewById(
-                        R.id.txtFloatingReward
-                );
-
-        txtFloatingXP =
-                findViewById(
-                        R.id.txtFloatingXP
-                );
-
-
-        // Buttons
-
-        btnShop =
-                findViewById(R.id.btnShop);
-
-        btnBuild =
-                findViewById(R.id.btnBuild);
-
-        btnWorkers =
-                findViewById(R.id.btnWorkers);
-
-        btnRocket =
-                findViewById(R.id.btnRocket);
-
-        btnSettings =
-                findViewById(R.id.btnSettings);
+        btnShop = findViewById(R.id.btnShop);
+        btnBuild = findViewById(R.id.btnBuild);
+        btnWorkers = findViewById(R.id.btnWorkers);
+        btnRocket = findViewById(R.id.btnRocket);
+        btnSettings = findViewById(R.id.btnSettings);
     }
-
-
-    // ============================================================
-    // CLICK LISTENERS
-    // ============================================================
 
     private void setupClickListeners() {
+        imgBackground.setOnClickListener(v -> tapMars());
+        imgAstronaut.setOnClickListener(v -> tapMars());
 
-        /*
-         * Tapping Mars background.
-         */
-        imgBackground.setOnClickListener(v -> {
-
-            if (!running)
-                return;
-
-            tapMars();
-        });
-
-
-        /*
-         * Tapping astronaut.
-         */
-        imgAstronaut.setOnClickListener(v -> {
-
-            if (!running)
-                return;
-
-            tapMars();
-        });
-
-
-        /*
-         * Mission.
-         */
-        missionPanel.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            MissionActivity.class
-                    );
-
-            startActivity(intent);
-        });
-
-
-        /*
-         * Shop.
-         */
-        btnShop.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            ShopActivity.class
-                    );
-
-            startActivity(intent);
-        });
-
-
-        /*
-         * Build.
-         */
-        btnBuild.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            BuildActivity.class
-                    );
-
-            startActivity(intent);
-        });
-
-
-        /*
-         * Workers.
-         */
-        btnWorkers.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            WorkersActivity.class
-                    );
-
-            startActivity(intent);
-        });
-
-
-        /*
-         * Rocket.
-         */
-        btnRocket.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            PlanetsActivity.class
-                    );
-
-            startActivity(intent);
-        });
-
-
-        /*
-         * Settings.
-         */
-        btnSettings.setOnClickListener(v -> {
-
-            Intent intent =
-                    new Intent(
-                            GameActivity.this,
-                            SettingsActivity.class
-                    );
-
-            startActivity(intent);
-        });
-    }
-
-
-    // ============================================================
-    // MAIN GAME INITIALIZATION
-    // ============================================================
-
-    private void initializeGame() {
-
-        updateHUD();
-        updateMissionUI();
-
-        if (txtFloatingReward != null) {
-
-            txtFloatingReward.setVisibility(
-                    View.GONE
-            );
+        missionPanel.setOnClickListener(v -> startActivity(new Intent(this, MissionActivity.class)));
+        if (colonyInfo != null) {
+            colonyInfo.setOnClickListener(v -> startActivity(new Intent(this, StatsActivity.class)));
         }
 
-        if (txtFloatingXP != null) {
-
-            txtFloatingXP.setVisibility(
-                    View.GONE
-            );
-        }
+        btnShop.setOnClickListener(v -> openScreen(ShopActivity.class));
+        btnBuild.setOnClickListener(v -> openScreen(BuildActivity.class));
+        btnWorkers.setOnClickListener(v -> openScreen(WorkersActivity.class));
+        btnRocket.setOnClickListener(v -> openScreen(PlanetsActivity.class));
+        btnSettings.setOnClickListener(v -> openScreen(SettingsActivity.class));
     }
 
-
-    // ============================================================
-    // PLAYER TAP
-    // ============================================================
-
-
+    private void openScreen(Class<?> activity) {
+        GameData.save(this);
+        startActivity(new Intent(this, activity));
+    }
 
     private void tapMars() {
+        if (!running) return;
 
-        // Cannot mine without energy
-        if (energy <= 0) {
-            showFloatingReward("⚡ No Energy");
+        if (GameData.getEnergy(this) < TAP_ENERGY_COST) {
+            showFloatingReward("⚡ NO ENERGY");
+            vibrate(30);
             return;
         }
 
-        long currentTime = System.currentTimeMillis();
-
-        tapCount++;
-
-        if (currentTime - lastTapTime <= COMBO_RESET_TIME) {
-            combo++;
-        } else {
-            combo = 1;
-        }
-
-        lastTapTime = currentTime;
+        long now = System.currentTimeMillis();
+        combo = (now - lastTapTime <= COMBO_RESET_TIME) ? combo + 1 : 1;
+        lastTapTime = now;
 
         int mineralGain = TAP_MINERAL_GAIN;
         int xpGain = TAP_XP_GAIN;
-
-        boolean critical =
-                random.nextInt(100) < CRITICAL_CHANCE;
+        boolean critical = random.nextInt(100) < CRITICAL_CHANCE;
 
         if (critical) {
-
             mineralGain *= CRITICAL_MULTIPLIER;
             xpGain *= CRITICAL_MULTIPLIER;
+        }
+        if (combo >= 10) mineralGain += 2;
+        if (combo >= 25) mineralGain += 3;
+        if (combo >= 50) mineralGain += 4;
 
-            criticalTapCount++;
+        int oldLevel = GameData.getLevel(this);
+        GameData.consumeEnergy(this, TAP_ENERGY_COST);
+        GameData.addMinerals(this, mineralGain);
+        GameData.addXp(this, xpGain);
 
-            MissionManager.addProgress(2, 1);
+        MissionManager.addProgress(this, 1, mineralGain);
+        MissionManager.addProgress(this, 3, 1);
+        MissionManager.setProgress(this, 103, GameData.getLevel(this));
+
+        animateAstronaut(critical);
+        spawnTapParticle(critical);
+        vibrate(critical ? 28 : 12);
+
+        showFloatingReward(critical
+                ? "CRITICAL ×3   +" + mineralGain + " Minerals"
+                : "+" + mineralGain + " Minerals" + (combo >= 10 ? "  • COMBO " + combo : ""));
+        showFloatingXP("+" + xpGain + " XP");
+
+        if (GameData.getLevel(this) > oldLevel) {
+            showLevelUp(GameData.getLevel(this));
+            vibrate(70);
         }
 
-        // Combo bonus
-        if (combo >= 10) {
-            mineralGain += 2;
-        }
-
-        if (combo >= 25) {
-            mineralGain += 3;
-        }
-
-        if (combo >= 50) {
-            mineralGain += 4;
-        }
-
-        // Consume energy
-        energy = Math.max(
-                0,
-                energy - TAP_ENERGY_COST
-        );
-
-        // Give minerals
-        minerals += mineralGain;
-
-        // Give XP
-        xp += xpGain;
-
-        // Mission progress
-        MissionManager.addProgress(
-                1,
-                mineralGain
-        );
-
-        MissionManager.addProgress(
-                3,
-                1
-        );
-
-        checkLevelUp();
-
-        animateAstronaut();
-
-        if (critical) {
-
-            showFloatingReward(
-                    "CRITICAL x3  +" +
-                            mineralGain +
-                            " Minerals"
-            );
-
-        } else {
-
-            showFloatingReward(
-                    "+" +
-                            mineralGain +
-                            " Minerals"
-            );
-        }
-
-        showFloatingXP(
-                "+" +
-                        xpGain +
-                        " XP"
-        );
-
-        refreshMissionUI();
-
-        updateHUD();
-
-        saveGame();
+        GameData.save(this);
+        refreshAll();
     }
-    private void animateAstronaut() {
 
-        imgAstronaut.animate()
-                .scaleX(1.08f)
-                .scaleY(1.08f)
-                .setDuration(80)
-                .withEndAction(() -> {
+    private void runColonyTick() {
+        if (!running) return;
 
-                    imgAstronaut.animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(100)
-                            .start();
-                })
-                .start();
+        int energyRate = GameData.getEnergyRate(this);
+        long mineralRate = GameData.getMineralRate(this);
+        long coinRate = GameData.getCoinRate(this);
+
+        GameData.addEnergy(this, energyRate);
+        GameData.addMinerals(this, mineralRate);
+        GameData.addCoins(this, coinRate);
+
+        MissionManager.addProgress(this, 1, (int) Math.min(Integer.MAX_VALUE, mineralRate));
+        MissionManager.addProgress(this, 2, (int) Math.min(Integer.MAX_VALUE, coinRate));
+        MissionManager.setProgress(this, 103, GameData.getLevel(this));
+
+        refreshAll();
+        GameData.save(this);
+    }
+
+    private void refreshAll() {
+        updateHUD();
+        updateMissionUI();
+        updateBuildings();
+        updateAmbience();
+    }
+
+    private void updateHUD() {
+        if (txtCoins != null) txtCoins.setText(format(GameData.getCoins(this)));
+        if (txtMinerals != null) txtMinerals.setText(format(GameData.getMinerals(this)));
+        if (txtEnergy != null) txtEnergy.setText(format(GameData.getEnergy(this)));
+        if (txtLevel != null) txtLevel.setText("Lv. " + GameData.getLevel(this));
+        if (txtWorkers != null) txtWorkers.setText("Workers : " + GameData.getWorkers(this));
+        if (txtMineralRate != null) {
+            txtMineralRate.setText("⛏ +" + GameData.getMineralRate(this) + " Minerals/sec  •  tap for stats");
+        }
+    }
+
+    private void updateBuildings() {
+        setBuildingState(imgSolar, GameData.getSolarLevel(this));
+        setBuildingState(imgMine, GameData.getMineLevel(this));
+        setBuildingState(imgGreenhouse, GameData.getGreenhouseLevel(this));
+        setBuildingState(imgOxygen, GameData.getOxygenLevel(this));
+
+        if (imgHQ != null) {
+            float scale = Math.min(1.10f, 1f + (GameData.getHqLevel(this) - 1) * 0.025f);
+            imgHQ.setScaleX(scale);
+            imgHQ.setScaleY(scale);
+        }
+    }
+
+    private void setBuildingState(ImageView view, int level) {
+        if (view == null) return;
+        boolean visible = level > 0;
+        view.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (visible) {
+            float scale = Math.min(1.12f, 1f + (level - 1) * 0.04f);
+            view.setScaleX(scale);
+            view.setScaleY(scale);
+        }
+    }
+
+    private void updateMissionUI() {
+        MissionManager.initializeMissions(this);
+        ArrayList<Mission> missions = MissionManager.getDailyMissions();
+        if (missions == null || missions.isEmpty()) return;
+
+        currentMission = missions.get(0);
+        int progress = currentMission.getProgress();
+        int goal = Math.max(1, currentMission.getGoal());
+
+        if (txtMission != null) txtMission.setText(currentMission.getTitle());
+        if (progressMission != null) {
+            progressMission.setMax(goal);
+            progressMission.setProgress(Math.min(progress, goal));
+        }
+        if (txtMissionProgress != null) {
+            txtMissionProgress.setText(progress + " / " + goal + (currentMission.isCompleted() ? "  ✓" : ""));
+        }
+    }
+
+    private void animateAstronaut(boolean critical) {
+        if (imgAstronaut == null) return;
+        imgAstronaut.animate().cancel();
+        float scale = critical ? 1.16f : 1.08f;
+        imgAstronaut.animate().scaleX(scale).scaleY(scale)
+                .rotation(critical ? 3f : -2f).setDuration(70)
+                .withEndAction(() -> imgAstronaut.animate().scaleX(1f).scaleY(1f)
+                        .rotation(0f).setDuration(110).start()).start();
+    }
+
+    private void spawnTapParticle(boolean critical) {
+        if (particleContainer == null) return;
+        TextView particle = new TextView(this);
+        particle.setText(critical ? "✦" : "•");
+        particle.setTextSize(critical ? 26 : 18);
+        particle.setAlpha(0.9f);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2);
+        lp.leftMargin = 40 + random.nextInt(Math.max(1, getResources().getDisplayMetrics().widthPixels - 80));
+        lp.topMargin = 180 + random.nextInt(Math.max(1, getResources().getDisplayMetrics().heightPixels / 2));
+        particleContainer.addView(particle, lp);
+        particle.animate().translationY(-80 - random.nextInt(70)).translationX(random.nextInt(80) - 40)
+                .alpha(0f).setDuration(650).withEndAction(() -> particleContainer.removeView(particle)).start();
     }
 
     private void showFloatingReward(String text) {
-
-        if (txtFloatingReward == null)
-            return;
-
+        if (txtFloatingReward == null) return;
+        txtFloatingReward.animate().cancel();
         txtFloatingReward.setText(text);
-
         txtFloatingReward.setAlpha(1f);
-
         txtFloatingReward.setTranslationY(0);
-
-        txtFloatingReward.setVisibility(
-                View.VISIBLE
-        );
-
-        txtFloatingReward.animate()
-                .translationY(-150)
-                .alpha(0f)
-                .setDuration(900)
-                .withEndAction(() ->
-                        txtFloatingReward
-                                .setVisibility(
-                                        View.GONE
-                                )
-                )
-                .start();
+        txtFloatingReward.setVisibility(View.VISIBLE);
+        txtFloatingReward.animate().translationY(-150).alpha(0f).setDuration(900)
+                .withEndAction(() -> txtFloatingReward.setVisibility(View.GONE)).start();
     }
-
-
-    // ============================================================
-    // FLOATING XP
-    // ============================================================
 
     private void showFloatingXP(String text) {
-
-        if (txtFloatingXP == null)
-            return;
-
+        if (txtFloatingXP == null) return;
+        txtFloatingXP.animate().cancel();
         txtFloatingXP.setText(text);
-
         txtFloatingXP.setAlpha(1f);
-
         txtFloatingXP.setTranslationY(0);
-
-        txtFloatingXP.setVisibility(
-                View.VISIBLE
-        );
-
-        txtFloatingXP.animate()
-                .translationY(-110)
-                .alpha(0f)
-                .setDuration(800)
-                .withEndAction(() ->
-                        txtFloatingXP
-                                .setVisibility(
-                                        View.GONE
-                                )
-                )
-                .start();
+        txtFloatingXP.setVisibility(View.VISIBLE);
+        txtFloatingXP.animate().translationY(-110).alpha(0f).setDuration(800)
+                .withEndAction(() -> txtFloatingXP.setVisibility(View.GONE)).start();
     }
-    private int getEnergyRate() {
 
-        return 1 + solarLevel;
+    private void showLevelUp(int level) {
+        showFloatingXP("LEVEL UP!  Lv. " + level);
     }
-    private void startIdleResourceSystem() {
 
-        energyHandler.postDelayed(
-                new Runnable() {
-
-                    @Override
-                    public void run() {
-
-                        if (!running)
-                            return;
-
-
-                        // Base passive income
-                        energy += getEnergyRate();
-
-                       // gems += 1;
-
-                        coins += 1;
-
-
-                        // Colony mineral production
-                        minerals += getMineralRate();
-
-
-                        // Mission progress
-                        MissionManager.addProgress(
-                                1,
-                                getMineralRate()
-                        );
-
-
-                        updateHUD();
-
-                        refreshMissionUI();
-
-
-                        energyHandler.postDelayed(
-                                this,
-                                1000
-                        );
-                    }
-
-                },
-                1000
-        );
+    private void updateAmbience() {
+        if (imgStars == null) return;
+        long elapsed = (System.currentTimeMillis() - ambienceStart) % DAY_NIGHT_CYCLE_MS;
+        double angle = (elapsed / (double) DAY_NIGHT_CYCLE_MS) * Math.PI * 2.0;
+        float night = (float) ((1.0 - Math.sin(angle)) / 2.0);
+        imgStars.setAlpha(0.03f + night * 0.45f);
     }
-    private void startWorkerSystem() {
 
-        workerHandler.postDelayed(new Runnable() {
+    private void vibrate(long duration) {
+        SharedPreferences p = getSharedPreferences(SettingsActivity.PREF_NAME, MODE_PRIVATE);
+        if (!p.getBoolean("vibration", true)) return;
 
-            @Override
-            public void run() {
-
-                if (!running)
-                    return;
-
-                if (workers > 0) {
-
-                    int mineralsProduced =
-                            workers * (3 + mineLevel);
-
-                    int coinsProduced =
-                            workers * (2 + mineLevel);
-
-                    minerals += mineralsProduced;
-
-                    coins += coinsProduced;
-
-                    MissionManager.addProgress(
-                            1,
-                            mineralsProduced
-                    );
-
-                    xp += Math.max(
-                            1,
-                            mineralsProduced / 5
-                    );
-
-                    checkLevelUp();
-
-                    updateHUD();
-
-                    refreshMissionUI();
-                }
-
-                workerHandler.postDelayed(
-                        this,
-                        WORKER_INTERVAL
-                );
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                VibratorManager manager = (VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE);
+                if (manager != null) manager.getDefaultVibrator().vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE));
+            } else {
+                Vibrator vibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                if (vibrator != null) vibrator.vibrate(VibrationEffect.createOneShot(duration, VibrationEffect.DEFAULT_AMPLITUDE));
             }
-
-        }, WORKER_INTERVAL);
-    }
-    private int getMineralRate() {
-
-        int baseRate = 1;
-
-        int workerRate =
-                workers * (3 + mineLevel);
-
-        int oxygenBonus =
-                oxygenPlantLevel;
-
-        int hqBonus =
-                hqLevel - 1;
-
-        return baseRate
-                + workerRate
-                + oxygenBonus
-                + hqBonus;
+        } catch (Exception ignored) { }
     }
 
-
-    // ============================================================
-    // AUTO SAVE
-    // ============================================================
-
-    private void startAutoSaveSystem() {
-
-        autoSaveHandler.postDelayed(
-                new Runnable() {
-
-                    @Override
-                    public void run() {
-
-                        if (!running)
-                            return;
-
-                        saveGame();
-
-                        autoSaveHandler.postDelayed(
-                                this,
-                                AUTO_SAVE_INTERVAL
-                        );
-                    }
-
-                },
-                AUTO_SAVE_INTERVAL
-        );
+    private String format(long value) {
+        return String.format(Locale.getDefault(), "%,d", value);
     }
 
-
-    // ============================================================
-    // LEVEL SYSTEM
-    // ============================================================
-
-    private void checkLevelUp() {
-
-        int requiredXP =
-                level * 100;
-
-
-        while (xp >= requiredXP) {
-
-            xp -= requiredXP;
-
-            level++;
-
-
-            /*
-             * Mission:
-             * Reach colony levels.
-             */
-            MissionManager.addProgress(
-                    102,
-                    1
-            );
-
-
-            /*
-             * Level increases max energy.
-             */
-            maxEnergy += 10;
-
-            energy = maxEnergy;
-
-
-            /*
-             * Every 5 levels:
-             * HQ automatically improves.
-             */
-            if (level % 5 == 0) {
-
-                hqLevel++;
-
-                showFloatingReward(
-                        "HQ LEVEL UP!"
-                );
-            }
-
-
-            /*
-             * Level 2 unlocks first worker.
-             */
-            if (level == 2 &&
-                    workers == 0) {
-
-                workers = 1;
-
-                showFloatingReward(
-                        "Worker Unlocked!"
-                );
-            }
-
-
-            /*
-             * Every 3 levels:
-             * +1 worker.
-             */
-            if (level > 2 &&
-                    level % 3 == 0) {
-
-                workers++;
-
-                showFloatingReward(
-                        "+1 Worker"
-                );
-            }
-
-
-            requiredXP =
-                    level * 100;
-
-
-            showFloatingXP(
-                    "LEVEL " +
-                            level +
-                            "!"
-            );
+    private final Runnable colonyLoop = new Runnable() {
+        @Override public void run() {
+            if (!running) return;
+            runColonyTick();
+            handler.postDelayed(this, 1000);
         }
-    }
-
-
-    // ============================================================
-    // BUILDING: HQ
-    // ============================================================
-
-    private void upgradeHQ() {
-
-        int cost =
-                hqLevel * 500;
-
-
-        if (coins < cost)
-            return;
-
-
-        coins -= cost;
-
-        coinsSpent += cost;
-
-        hqLevel++;
-
-
-        MissionManager.addProgress(
-                102,
-                1
-        );
-
-
-        maxEnergy += 20;
-
-        energy = maxEnergy;
-
-
-        showFloatingReward(
-                "HQ Lv." +
-                        hqLevel
-        );
-
-
-        updateHUD();
-
-        updateMissionUI();
-
-        saveGame();
-    }
-
-
-    // ============================================================
-    // BUILDING: SOLAR
-    // ============================================================
-
-    private void upgradeSolarPanel() {
-
-        int cost =
-                (solarLevel + 1) * 300;
-
-
-        if (coins < cost)
-            return;
-
-
-        coins -= cost;
-
-        coinsSpent += cost;
-
-        solarLevel++;
-
-
-        MissionManager.addProgress(
-                101,
-                1
-        );
-
-
-        showFloatingReward(
-                "Solar Lv." +
-                        solarLevel
-        );
-
-
-        updateHUD();
-
-        updateMissionUI();
-
-        saveGame();
-    }
-
-
-    // ============================================================
-    // BUILDING: MINE
-    // ============================================================
-
-    private void upgradeMine() {
-
-        int cost =
-                (mineLevel + 1) * 400;
-
-
-        if (coins < cost)
-            return;
-
-
-        coins -= cost;
-
-        coinsSpent += cost;
-
-        mineLevel++;
-
-
-        MissionManager.addProgress(
-                101,
-                1
-        );
-
-
-        showFloatingReward(
-                "Mine Lv." +
-                        mineLevel
-        );
-
-
-        updateHUD();
-
-        updateMissionUI();
-
-        saveGame();
-    }
-
-
-    // ============================================================
-    // BUILDING: GREENHOUSE
-    // ============================================================
-
-    private void upgradeGreenhouse() {
-
-        int cost =
-                (greenhouseLevel + 1) * 600;
-
-
-        if (coins < cost)
-            return;
-
-
-        coins -= cost;
-
-        coinsSpent += cost;
-
-        greenhouseLevel++;
-
-
-        MissionManager.addProgress(
-                101,
-                1
-        );
-
-
-        /*
-         * Greenhouse supports
-         * colonists/workers.
-         */
-        workers++;
-
-
-        showFloatingReward(
-                "+1 Colonist"
-        );
-
-
-        updateHUD();
-
-        updateMissionUI();
-
-        saveGame();
-    }
-
-
-    // ============================================================
-    // BUILDING: OXYGEN PLANT
-    // ============================================================
-
-    private void upgradeOxygenPlant() {
-
-        int cost =
-                (oxygenPlantLevel + 1) * 800;
-
-
-        if (coins < cost)
-            return;
-
-
-        coins -= cost;
-
-        coinsSpent += cost;
-
-        oxygenPlantLevel++;
-
-
-        MissionManager.addProgress(
-                101,
-                1
-        );
-
-
-        /*
-         * Oxygen Plant expands
-         * colony energy capacity.
-         */
-        maxEnergy += 25;
-
-        energy = maxEnergy;
-
-
-        showFloatingReward(
-                "Oxygen Plant Lv." +
-                        oxygenPlantLevel
-        );
-
-
-        updateHUD();
-
-        updateMissionUI();
-
-        saveGame();
-    }
-
-
-    // ============================================================
-    // HUD
-    // ============================================================
-
-    private void updateHUD() {
-
-        if (txtCoins != null) {
-
-            txtCoins.setText(
-                    String.format(
-                            Locale.getDefault(),
-                            "%,d",
-                            coins
-                    )
-            );
-        }
-
-
-        if (txtMinerals != null) {
-
-            txtMinerals.setText(
-                    String.format(
-                            Locale.getDefault(),
-                            "%,d",
-                            minerals
-                    )
-            );
-        }
-
-
-        if (txtEnergy != null) {
-
-            txtEnergy.setText(
-                    String.valueOf(energy)
-            );
-        }
-
-
-        if (txtLevel != null) {
-
-            txtLevel.setText(
-                    "Lv. " +
-                            level
-            );
-        }
-
-
-        if (txtWorkers != null) {
-
-            txtWorkers.setText(
-                    "Workers : " +
-                            workers
-            );
-        }
-
-
-        /*
-         * New idle production display.
-         */
-        if (txtMineralRate != null) {
-
-            txtMineralRate.setText(
-                    "⛏ +" +
-                            getMineralRate() +
-                            " Minerals/sec"
-            );
-        }
-    }
-
-
-    // ============================================================
-    // MISSION UI
-    // ============================================================
-    private void refreshMissionUI() {
-
-        if (currentMission == null)
-            return;
-
-        txtMission.setText(
-                currentMission.getTitle()
-        );
-
-        progressMission.setMax(
-                currentMission.getGoal()
-        );
-
-        progressMission.setProgress(
-                Math.min(
-                        currentMission.getProgress(),
-                        currentMission.getGoal()
-                )
-        );
-
-        txtMissionProgress.setText(
-                currentMission.getProgress()
-                        + " / "
-                        + currentMission.getGoal()
-        );
-    }
-    private void updateMissionUI() {
-
-        if (currentMission == null)
-            return;
-
-
-        int progress =
-                currentMission.getProgress();
-
-        int goal =
-                currentMission.getGoal();
-
-
-        txtMission.setText(
-                currentMission.getTitle()
-        );
-
-
-        progressMission.setMax(goal);
-
-        progressMission.setProgress(
-                Math.min(
-                        progress,
-                        goal
-                )
-        );
-
-
-        txtMissionProgress.setText(
-                progress +
-                        " / " +
-                        goal
-        );
-    }
-
-
-    // ============================================================
-    // SAVE GAME
-    // ============================================================
-
-    private void saveGame() {
-
-        if (preferences == null)
-            return;
-
-
-        SharedPreferences.Editor editor =
-                preferences.edit();
-
-
-        editor.putLong(
-                "coins",
-                coins
-        );
-
-        editor.putLong(
-                "minerals",
-                minerals
-        );
-
-
-        editor.putInt(
-                "energy",
-                energy
-        );
-
-        editor.putInt(
-                "maxEnergy",
-                maxEnergy
-        );
-
-
-        editor.putInt(
-                "xp",
-                xp
-        );
-
-        editor.putInt(
-                "level",
-                level
-        );
-
-        editor.putInt(
-                "workers",
-                workers
-        );
-
-
-        editor.putInt(
-                "hqLevel",
-                hqLevel
-        );
-
-        editor.putInt(
-                "solarLevel",
-                solarLevel
-        );
-
-        editor.putInt(
-                "mineLevel",
-                mineLevel
-        );
-
-        editor.putInt(
-                "greenhouseLevel",
-                greenhouseLevel
-        );
-
-        editor.putInt(
-                "oxygenPlantLevel",
-                oxygenPlantLevel
-        );
-
-
-        editor.apply();
-    }
-
-
-    // ============================================================
-    // LOAD GAME
-    // ============================================================
-
-    private void loadGame() {
-
-        coins =
-                preferences.getLong(
-                        "coins",
-                        0
-                );
-
-
-        minerals =
-                preferences.getLong(
-                        "minerals",
-                        0
-                );
-
-
-        energy =
-                preferences.getInt(
-                        "energy",
-                        100
-                );
-
-
-        maxEnergy =
-                preferences.getInt(
-                        "maxEnergy",
-                        100
-                );
-
-
-        xp =
-                preferences.getInt(
-                        "xp",
-                        0
-                );
-
-
-        level =
-                preferences.getInt(
-                        "level",
-                        1
-                );
-
-
-        workers =
-                preferences.getInt(
-                        "workers",
-                        0
-                );
-
-
-        hqLevel =
-                preferences.getInt(
-                        "hqLevel",
-                        1
-                );
-
-
-        solarLevel =
-                preferences.getInt(
-                        "solarLevel",
-                        0
-                );
-
-
-        mineLevel =
-                preferences.getInt(
-                        "mineLevel",
-                        0
-                );
-
-
-        greenhouseLevel =
-                preferences.getInt(
-                        "greenhouseLevel",
-                        0
-                );
-
-
-        oxygenPlantLevel =
-                preferences.getInt(
-                        "oxygenPlantLevel",
-                        0
-                );
-    }
-
-
-    // ============================================================
-    // GAME LOOP
-    // ============================================================
-
-    private void startGameLoop() {
-
-        gameHandler.postDelayed(
-                new Runnable() {
-
-                    @Override
-                    public void run() {
-
-                        if (!running)
-                            return;
-
-
-                        update();
-
-
-                        gameHandler.postDelayed(
-                                this,
-                                FRAME_DELAY
-                        );
-                    }
-
-                },
-                FRAME_DELAY
-        );
-    }
-
-
-    // ============================================================
-    // UPDATE
-    // ============================================================
-
-    private void update() {
-
-        totalPlaySeconds +=
-                FRAME_DELAY / 1000.0f;
-
-
-        /*
-         * Future systems can be
-         * added here:
-         *
-         * Day/Night
-         * Weather
-         * Particles
-         * Rockets
-         * Achievements
-         * Audio
-         */
-    }
-
-
-    // ============================================================
-    // RESUME
-    // ============================================================
+    };
 
     @Override
     protected void onResume() {
-
         super.onResume();
-
+        hideSystemUI();
+        GameData.init(this);
+        MissionManager.initializeMissions(this);
+        refreshAll();
         running = true;
-
-
-        /*
-         * Refresh because another
-         * Activity may have changed
-         * workers/buildings/resources.
-         */
-        loadGame();
-
-        MissionManager.initializeMissions();
-
-        dailyMissions =
-                MissionManager.getDailyMissions();
-
-        storyMissions =
-                MissionManager.getStoryMissions();
-
-
-        if (dailyMissions != null &&
-                !dailyMissions.isEmpty()) {
-
-            currentMission =
-                    dailyMissions.get(0);
-        }
-
-
-        initializeGame();
-
-
-        startGameLoop();
-
-        startIdleResourceSystem();
-
-        startWorkerSystem();
-
-        startAutoSaveSystem();
+        handler.removeCallbacks(colonyLoop);
+        handler.postDelayed(colonyLoop, 1000);
     }
-
-
-    // ============================================================
-    // PAUSE
-    // ============================================================
 
     @Override
     protected void onPause() {
-
-        super.onPause();
-
         running = false;
-
-
-        saveGame();
-
-
-        gameHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        energyHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        workerHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        autoSaveHandler.removeCallbacksAndMessages(
-                null
-        );
+        handler.removeCallbacks(colonyLoop);
+        GameData.save(this);
+        super.onPause();
     }
-
-
-    // ============================================================
-    // DESTROY
-    // ============================================================
 
     @Override
     protected void onDestroy() {
-
-        super.onDestroy();
-
         running = false;
+        handler.removeCallbacks(colonyLoop);
+        super.onDestroy();
+    }
 
-
-        saveGame();
-
-
-        gameHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        energyHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        workerHandler.removeCallbacksAndMessages(
-                null
-        );
-
-        autoSaveHandler.removeCallbacksAndMessages(
-                null
-        );
+    private void hideSystemUI() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            getWindow().setDecorFitsSystemWindows(false);
+            if (getWindow().getInsetsController() != null) {
+                getWindow().getInsetsController().hide(
+                        android.view.WindowInsets.Type.statusBars() | android.view.WindowInsets.Type.navigationBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+                            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN |
+                            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
     }
 }

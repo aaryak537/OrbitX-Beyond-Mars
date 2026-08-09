@@ -1,231 +1,85 @@
 package com.example.beyondmars;
 
-
 import android.os.Bundle;
 import android.widget.Toast;
-
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-
 import java.util.ArrayList;
-
-
 
 public class MissionActivity extends AppCompatActivity {
 
-
-    private RecyclerView rvDaily;
-    private RecyclerView rvStory;
-
-
-    private MissionAdapter dailyAdapter;
-    private MissionAdapter storyAdapter;
-
-
-    private ArrayList<Mission> dailyMissions;
-    private ArrayList<Mission> storyMissions;
-
-
+    private RecyclerView rvDaily, rvStory;
+    private MissionAdapter dailyAdapter, storyAdapter;
+    private ArrayList<Mission> dailyMissions, storyMissions;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_mission);
 
+        GameData.init(this);
+        MissionManager.initializeMissions(this);
 
+        rvDaily = findViewById(R.id.rvDailyMissions);
+        rvStory = findViewById(R.id.rvStoryMissions);
 
-        rvDaily = findViewById(
-                R.id.rvDailyMissions
-        );
+        rvDaily.setLayoutManager(new LinearLayoutManager(this));
+        rvStory.setLayoutManager(new LinearLayoutManager(this));
 
-
-        rvStory = findViewById(
-                R.id.rvStoryMissions
-        );
-
-
-
-        // Load missions
-
-        MissionManager.initializeMissions();
-
-
-        dailyMissions =
-                MissionManager.getDailyMissions();
-
-
-        storyMissions =
-                MissionManager.getStoryMissions();
-
-
-
-
-        // RecyclerView setup
-
-        rvDaily.setLayoutManager(
-                new LinearLayoutManager(this)
-        );
-
-
-        rvStory.setLayoutManager(
-                new LinearLayoutManager(this)
-        );
-
-
-
-
-
-
-        // Daily Mission Adapter
-
-        dailyAdapter = new MissionAdapter(
-                this,
-                dailyMissions,
-                new MissionAdapter.OnMissionClickListener() {
-
-
-                    @Override
-                    public void onClaimClick(Mission mission, int position) {
-
-                        claimMission(
-                                mission
-                        );
-
-
-                        dailyAdapter.notifyItemChanged(
-                                position
-                        );
-
-                    }
-
-                }
-        );
-
-
-
-
-
-
-        // Story Mission Adapter
-
-        storyAdapter = new MissionAdapter(
-                this,
-                storyMissions,
-                new MissionAdapter.OnMissionClickListener() {
-
-
-                    @Override
-                    public void onClaimClick(Mission mission, int position) {
-
-
-                        claimMission(
-                                mission
-                        );
-
-
-                        storyAdapter.notifyItemChanged(
-                                position
-                        );
-
-
-                    }
-
-                }
-        );
-
-
-
-
-
-
-        rvDaily.setAdapter(
-                dailyAdapter
-        );
-
-
-        rvStory.setAdapter(
-                storyAdapter
-        );
-
-
-
+        setupAdapters();
     }
 
+    private void setupAdapters() {
+        dailyMissions = MissionManager.getDailyMissions();
+        storyMissions = MissionManager.getStoryMissions();
 
+        dailyAdapter = new MissionAdapter(this, dailyMissions, (mission, position) -> {
+            claimMission(mission);
+            dailyAdapter.notifyItemChanged(position);
+        });
 
+        storyAdapter = new MissionAdapter(this, storyMissions, (mission, position) -> {
+            claimMission(mission);
+            storyAdapter.notifyItemChanged(position);
+        });
 
-
-
-
+        rvDaily.setAdapter(dailyAdapter);
+        rvStory.setAdapter(storyAdapter);
+    }
 
     private void claimMission(Mission mission) {
-
-
-
-        if(!mission.isCompleted()) {
-
-
-            Toast.makeText(
-                    this,
-                    "Mission not completed yet!",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-
+        if (!mission.isCompleted()) {
+            Toast.makeText(this, "Mission not completed yet!", Toast.LENGTH_SHORT).show();
             return;
-
+        }
+        if (mission.isClaimed()) {
+            Toast.makeText(this, "Reward already claimed!", Toast.LENGTH_SHORT).show();
+            return;
         }
 
+        // Give the actual rewards to the same colony save used by GameActivity.
+        GameData.addCoins(this, mission.getCoinReward());
+        GameData.addGems(this, mission.getGemReward());
+        GameData.addXp(this, mission.getRewardXP());
+        MissionManager.claimMission(this, mission.getId());
+        MissionManager.setProgress(this, 103, GameData.getLevel(this));
+        GameData.save(this);
 
-
-
-        if(mission.isClaimed()) {
-
-
-            Toast.makeText(
-                    this,
-                    "Reward already claimed!",
-                    Toast.LENGTH_SHORT
-            ).show();
-
-
-            return;
-
-        }
-
-
-
-
-
-        // Claim reward
-
-        mission.claimReward();
-
-
-
-
-        Toast.makeText(
-                this,
-
-                "+" + mission.getCoinReward()
-                        + " Coins\n"
-                        +
-                        "+" + mission.getGemReward()
-                        + " Gems",
-
-                Toast.LENGTH_LONG
-
-        ).show();
-
-
-
+        Toast.makeText(this,
+                "+" + mission.getCoinReward() + " Coins  •  +" + mission.getGemReward() + " Gems  •  +" + mission.getRewardXP() + " XP",
+                Toast.LENGTH_LONG).show();
     }
 
-
-
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (dailyAdapter != null) {
+            MissionManager.initializeMissions(this);
+            dailyAdapter.notifyDataSetChanged();
+            storyAdapter.notifyDataSetChanged();
+        }
+    }
 }

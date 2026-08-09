@@ -273,6 +273,13 @@ public class Mission {
 
 
 
+    public void setClaimed(boolean claimed) {
+
+        this.claimed = claimed;
+
+    }
+
+
     // Reset Mission
 
     public void resetProgress() {
