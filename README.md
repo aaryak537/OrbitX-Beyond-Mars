@@ -1,112 +1,113 @@
 # 🚀 Beyond Mars
 
-<div align="center">
+### *Build Humanity's First Colony Beyond Earth*
 
-## Team OrbitX
+**Beyond Mars** is a futuristic Android idle-strategy game developed by **Team OrbitX** for the **LevelUp Game Hackathon**.
 
-### Beyond Mars
-*Tap. Build. Expand. Conquer Beyond Mars.*
-
-</div>
-
----
-
-## 📖 About
-
-Beyond Mars is a futuristic idle tap game where players gather resources, upgrade technology, establish colonies, and expand humanity beyond Mars.
-
-Designed for the **LevelUp Game Hackathon**, the game combines simple gameplay with strategic progression.
+The player lands on Mars, collects resources, builds infrastructure, recruits workers, completes missions, upgrades the colony, and progresses toward exploring new planets.
 
 ---
 
 ## 🎮 Gameplay
 
-- Tap to mine resources
-- Earn Energy & Minerals
-- Unlock new buildings
-- Upgrade mining efficiency
-- Expand your Mars colony
-- Complete missions
-- Unlock advanced planets
+```text
+🚀 Land on Mars
+      ↓
+⛏ Collect Resources
+      ↓
+💰 Earn Coins
+      ↓
+👨‍🚀 Recruit Workers
+      ↓
+🏗 Build & Upgrade
+      ↓
+🎯 Complete Missions
+      ↓
+⭐ Level Up
+      ↓
+🌍 Expand Beyond Mars
+```
+
+### ✨ Key Features
+
+* 🚀 Cinematic Rocket Landing
+* 🔴 Mars Colony Gameplay
+* ⛏ Tap & Idle Resource Collection
+* ⚡ Energy System
+* 👨‍🚀 Worker Management
+* 🏗 Colony Buildings & Upgrades
+* 🛒 Shop System
+* 🎯 Daily & Story Missions
+* ⭐ XP & Level Progression
+* 💾 Local Save System
+* 🌍 Unlockable Future Planets
+* 🌙 Day/Night & Visual Effects
 
 ---
 
-## ✨ Features
+## 🏗 Colony Buildings
 
-- Beautiful Space UI
-- Landscape Gameplay
-- Idle Progression
-- Upgrade System
-- Achievement System
-- Resource Management
-- Animated Effects
-- Smooth User Experience
-
----
-
-## 🛠 Tech Stack
-
-- Java
-- Android Studio
-- XML
-- Android SDK
-- Shared Preferences
-- Material Design
+| Building          | Purpose            |
+| ----------------- | ------------------ |
+| 🏠 Headquarters   | Colony progression |
+| ☀️ Solar Station  | Energy production  |
+| ⛏ Mining Facility | Mineral production |
+| 🌱 Greenhouse     | Colony development |
+| 🫁 Oxygen Plant     | Colony support     |
 
 ---
 
-## 📱 Platform
+## 🛠️ Technology
 
-Android
+* **Platform:** Android
+* **Language:** Java
+* **IDE:** Android Studio
+* **UI:** XML + Material Components
+* **Minimum SDK:** Android 8.0 (API 26)
+* **Target SDK:** API 36
 
-Orientation: Landscape
+---
+
+## 🎯 Game Flow
+
+**Launch → Main Menu → Planet Selection → Rocket Landing → Mars Colony → Shop / Build / Workers / Missions / Stats**
+
+---
+
+## 🏆 Why Beyond Mars?
+
+Instead of focusing only on reaching Mars, **Beyond Mars asks what happens after humanity arrives.**
+
+The player transforms a simple landing site into a growing Martian civilization through active gameplay and idle progression.
+
+> **The journey doesn't end when we land on Mars.
+> It begins there.**
 
 ---
 
 ## 👥 Team
 
-### OrbitX
-
-Members
-
-- Aarya Kadam
-- Team OrbitX
+**Team:** OrbitX
+**Game:** Beyond Mars
+**Hackathon:** LevelUp Game Hackathon
 
 ---
 
-## 📂 Project Structure
+## 🤖 AI Usage Declaration
 
-```
-app/
- ├── activities/
- ├── adapters/
- ├── models/
- ├── utils/
- ├── database/
- ├── assets/
- ├── drawable/
- ├── layout/
- ├── animation/
- └── values/
-```
+AI tools were used as development assistance for code ideation, debugging, UI/UX brainstorming, game-mechanic ideas, and documentation.
+
+The team reviewed, modified, integrated, and tested the resulting implementation.
 
 ---
 
-## 🎯 Future Scope
+## 📱 Project Status
 
-- Daily Rewards
-- Leaderboards
-- Cloud Save
-- More Planets
-- Multiplayer Events
-- Boss Missions
+**Final Hackathon Submission**
+**Genre:** Idle Strategy / Colony Builder
+**Theme:** Mars Colonization
+**Orientation:** Landscape
 
----
+# 🚀 Beyond Mars
 
-## 📄 License
-
-MIT License
-
----
-
-Made with ❤️ by Team OrbitX
+### *Build. Survive. Expand.*
