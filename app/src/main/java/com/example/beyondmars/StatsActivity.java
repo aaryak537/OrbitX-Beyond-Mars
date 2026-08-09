@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import java.util.Locale;
 
 public class StatsActivity extends AppCompatActivity {
-    private TextView tvLevel, tvCoins, tvMinerals, tvGems, tvEnergy, tvWorkers, tvMineralRate,
+    private TextView tvLevel, tvCoins, tvMinerals, tvEnergy, tvWorkers, tvMineralRate,
             tvCoinRate, tvHQ, tvSolar, tvMine, tvGreenhouse, tvOxygen, tvDrills, tvRovers;
 
     @Override
@@ -21,7 +21,6 @@ public class StatsActivity extends AppCompatActivity {
         tvLevel = findViewById(R.id.tvStatLevel);
         tvCoins = findViewById(R.id.tvStatCoins);
         tvMinerals = findViewById(R.id.tvStatMinerals);
-        tvGems = findViewById(R.id.tvStatGems);
         tvEnergy = findViewById(R.id.tvStatEnergy);
         tvWorkers = findViewById(R.id.tvStatWorkers);
         tvMineralRate = findViewById(R.id.tvStatMineralRate);
@@ -49,7 +48,6 @@ public class StatsActivity extends AppCompatActivity {
         tvLevel.setText("LEVEL " + GameData.getLevel(this));
         tvCoins.setText(format(GameData.getCoins(this)));
         tvMinerals.setText(format(GameData.getMinerals(this)));
-        tvGems.setText(format(GameData.getGems(this)));
         tvEnergy.setText(format(GameData.getEnergy(this)) + " / " + format(GameData.getMaxEnergy(this)));
         tvWorkers.setText(String.valueOf(GameData.getWorkers(this)));
         tvMineralRate.setText("+" + GameData.getMineralRate(this) + "/sec");

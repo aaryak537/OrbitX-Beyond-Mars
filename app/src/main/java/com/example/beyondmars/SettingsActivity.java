@@ -52,9 +52,6 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
-        SharedPreferences preferences =
-                getSharedPreferences("BeyondMarsSettings", MODE_PRIVATE);
-
         // boolean musicEnabled = preferences.getBoolean("music", true);
 
         //  if (musicEnabled) {

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
 
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <!-- Dark futuristic glass panel -->
-    <solid android:color="#B31A1A1A"/>
+    <!-- Transparent futuristic glass -->
+    <solid android:color="#661A1A1A"/>
 
     <!-- Rounded corners -->
     <corners android:radius="18dp"/>
 
-    <!-- Orange border -->
+    <!-- Orange futuristic border -->
     <stroke
         android:width="2dp"
         android:color="#FF8C42"/>

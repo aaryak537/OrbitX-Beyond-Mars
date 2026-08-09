@@ -66,22 +66,6 @@
                     android:textSize="25sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/txtCoins"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="0"
-                    android:textColor="#FFD54F"
-                    android:textSize="23sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:text="🪙"
-                    android:textSize="22sp" />
-
             </LinearLayout>
 
         </androidx.cardview.widget.CardView>
@@ -527,30 +511,6 @@
             </LinearLayout>
 
         </ScrollView>
-
-
-        <!-- ===================================================== -->
-        <!-- BOTTOM INFO                                           -->
-        <!-- ===================================================== -->
-
-        <androidx.cardview.widget.CardView
-            android:layout_width="match_parent"
-            android:layout_height="58dp"
-            android:layout_marginTop="8dp"
-            app:cardBackgroundColor="#DD242936"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="6dp">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:text="UPGRADE YOUR COLONY • BUILD THE FUTURE OF MARS"
-                android:textColor="#9FA8B8"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-        </androidx.cardview.widget.CardView>
 
     </LinearLayout>
 

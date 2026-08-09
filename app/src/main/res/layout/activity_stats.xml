@@ -90,20 +90,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"/>
             <TextView
-                android:text="Gems"
-                android:textColor="#B9C4D6"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"/>
-            <TextView
-                android:id="@+id/tvStatGems"
-                android:text="0"
-                android:textColor="#5EEBFF"
-                android:textSize="19sp"
-                android:textStyle="bold"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
-            <TextView
                 android:id="@+id/tvStatEnergy"
                 android:text="100 / 100"
                 android:textColor="#00FF99"

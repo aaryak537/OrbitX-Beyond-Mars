@@ -44,9 +44,10 @@
         android:id="@+id/imgRocket"
         android:layout_width="105dp"
         android:layout_height="210dp"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="-230dp"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="80dp"
         android:scaleType="fitCenter"
+        android:adjustViewBounds="true"
         android:src="@drawable/rocket"
         android:elevation="10dp" />
 

@@ -11,7 +11,6 @@ import java.util.Locale;
 
 public class BuildActivity extends AppCompatActivity {
 
-    private TextView txtCoins;
     private TextView txtHQLevel, txtSolarLevel, txtMineLevel, txtGreenhouseLevel, txtOxygenLevel;
     private TextView txtHQCost, txtSolarCost, txtMineCost, txtGreenhouseCost, txtOxygenCost;
     private Button btnUpgradeHQ, btnUpgradeSolar, btnUpgradeMine, btnUpgradeGreenhouse, btnUpgradeOxygen;
@@ -27,7 +26,7 @@ public class BuildActivity extends AppCompatActivity {
     }
 
     private void initializeViews() {
-        txtCoins = findViewById(R.id.txtCoins);
+
         txtHQLevel = findViewById(R.id.txtHQLevel);
         txtSolarLevel = findViewById(R.id.txtSolarLevel);
         txtMineLevel = findViewById(R.id.txtMineLevel);
@@ -91,7 +90,6 @@ public class BuildActivity extends AppCompatActivity {
     }
 
     private void updateUI() {
-        txtCoins.setText(String.format(Locale.getDefault(), "%,d", GameData.getCoins(this)));
 
         txtHQLevel.setText("Lv. " + GameData.getHqLevel(this));
         txtSolarLevel.setText("Lv. " + GameData.getSolarLevel(this));
@@ -109,7 +107,6 @@ public class BuildActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (txtCoins != null) updateUI();
     }
 
     private void showMessage(String message) {
