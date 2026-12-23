@@ -66,19 +66,19 @@ public final class GameData {
     public static void addCoins(Context context, long amount) {
         if (amount <= 0) return;
         init(context);
-        prefs.edit().putLong("coins", getCoins(context) + amount).apply();
+        prefs.edit().putLong("coins", GameRules.saturatedAdd(getCoins(context), amount)).apply();
     }
 
     public static void addMinerals(Context context, long amount) {
         if (amount <= 0) return;
         init(context);
-        prefs.edit().putLong("minerals", getMinerals(context) + amount).apply();
+        prefs.edit().putLong("minerals", GameRules.saturatedAdd(getMinerals(context), amount)).apply();
     }
 
     public static void addGems(Context context, long amount) {
         if (amount <= 0) return;
         init(context);
-        prefs.edit().putLong("gems", getGems(context) + amount).apply();
+        prefs.edit().putLong("gems", GameRules.saturatedAdd(getGems(context), amount)).apply();
     }
 
     public static boolean spendCoins(Context context, long amount) {
@@ -94,7 +94,7 @@ public final class GameData {
 
     public static void setEnergy(Context context, int energy) {
         init(context);
-        prefs.edit().putInt("energy", Math.max(0, energy)).apply();
+        prefs.edit().putInt("energy", GameRules.clampEnergy(energy, getMaxEnergy(context))).apply();
     }
 
     public static void consumeEnergy(Context context, int amount) {
@@ -103,12 +103,12 @@ public final class GameData {
 
     public static void addEnergy(Context context, int amount) {
         init(context);
-        prefs.edit().putInt("energy", getEnergy(context) + Math.max(0, amount)).apply();
+        prefs.edit().putInt("energy", GameRules.clampEnergy((long) getEnergy(context) + Math.max(0, amount), getMaxEnergy(context))).apply();
     }
 
     public static void increaseMaxEnergy(Context context, int amount) {
         init(context);
-        int max = getMaxEnergy(context) + Math.max(0, amount);
+        int max = (int) Math.min(Integer.MAX_VALUE, (long) getMaxEnergy(context) + Math.max(0, amount));
         prefs.edit().putInt("maxEnergy", max).putInt("energy", max).apply();
     }
 
