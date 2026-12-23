@@ -24,7 +24,6 @@ public class MainActivity extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_main);
         hideSystemUI();
-
         GameData.init(this);
 
         btnPlay = findViewById(R.id.btnPlay);
@@ -35,9 +34,16 @@ public class MainActivity extends AppCompatActivity {
         txtCoins = findViewById(R.id.txtCoins);
 
         btnPlay.setOnClickListener(v -> {
-            // PLAY always starts a fresh colony. CONTINUE is used for an existing save.
-            GameData.startNewGame(this);
-            startActivity(new Intent(this, PlanetsActivity.class));
+            if (GameData.hasSavedGame(this)) {
+                new AlertDialog.Builder(this)
+                        .setTitle("Start a New Colony?")
+                        .setMessage("Starting a new colony will permanently replace your current save. Continue?")
+                        .setPositiveButton("Start New", (dialog, which) -> startNewColony())
+                        .setNegativeButton("Cancel", null)
+                        .show();
+            } else {
+                startNewColony();
+            }
         });
 
         btnContinue.setOnClickListener(v -> {
@@ -56,16 +62,20 @@ public class MainActivity extends AppCompatActivity {
         btnExit.setOnClickListener(v -> showExitDialog());
     }
 
+    private void startNewColony() {
+        GameData.startNewGame(this);
+        startActivity(new Intent(this, PlanetsActivity.class));
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
         GameData.init(this);
-        if (txtCoins != null) {
-            txtCoins.setText(String.valueOf(GameData.getCoins(this)));
-        }
+        if (txtCoins != null) txtCoins.setText(String.valueOf(GameData.getCoins(this)));
         if (btnContinue != null) {
-            btnContinue.setEnabled(GameData.hasSavedGame(this));
-            btnContinue.setAlpha(GameData.hasSavedGame(this) ? 1f : 0.55f);
+            boolean hasSave = GameData.hasSavedGame(this);
+            btnContinue.setEnabled(hasSave);
+            btnContinue.setAlpha(hasSave ? 1f : 0.55f);
         }
     }
 
