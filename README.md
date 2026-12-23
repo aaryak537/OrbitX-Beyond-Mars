@@ -111,3 +111,8 @@ The team reviewed, modified, integrated, and tested the resulting implementation
 # 🚀 Beyond Mars
 
 ### *Build. Survive. Expand.*
+
+
+## Quality and release status
+
+The `completion/phase-1-gameplay-quality` branch contains gameplay safety fixes, daily mission reset handling, sound-effect support, save-overwrite confirmation, unit tests, and an Android CI workflow. These source changes still require a successful Android build and emulator/device QA before the game can be called release-ready. See [QA checklist](COMPLETION_QA.md) for the remaining verification steps.
