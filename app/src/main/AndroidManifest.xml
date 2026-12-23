@@ -6,7 +6,7 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@drawable/game_logo"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
@@ -60,6 +60,6 @@
             android:screenOrientation="landscape"
             android:exported="false" />
 
-        <activity android:name=".StatsActivity" />
+        <activity\n            android:name=".StatsActivity"\n            android:screenOrientation="landscape"\n            android:exported="false" />
     </application>
 </manifest>
