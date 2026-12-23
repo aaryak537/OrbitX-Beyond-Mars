@@ -41,7 +41,7 @@ public class SettingsActivity extends AppCompatActivity {
         GameData.init(this);
 
         // Load Saved Values
-        switchMusic.setChecked(preferences.getBoolean("music", true));
+        // No licensed looping soundtrack is bundled yet. Keep this control visibly unavailable\n        // rather than presenting a toggle that cannot change playback.\n        switchMusic.setChecked(false);\n        switchMusic.setEnabled(false);
         switchSound.setChecked(preferences.getBoolean("sound", true));
         switchVibration.setChecked(preferences.getBoolean("vibration", true));
 
@@ -102,7 +102,7 @@ public class SettingsActivity extends AppCompatActivity {
         privacyPolicy.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setData(Uri.parse("https://docs.google.com/document/d/1YfYAve3_awNVdgtA5rWdlx71--rrXFW5ITHcmBDoaj4/edit?usp=sharing"));
-            startActivity(intent);
+            try {\n                startActivity(intent);\n            } catch (android.content.ActivityNotFoundException exception) {\n                Toast.makeText(this, "No browser available to open the privacy policy.", Toast.LENGTH_LONG).show();\n            }
         });
 
         // Credits
