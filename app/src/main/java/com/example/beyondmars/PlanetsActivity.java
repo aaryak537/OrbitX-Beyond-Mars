@@ -52,43 +52,43 @@ public class PlanetsActivity extends AppCompatActivity {
 
         planetList.add(new PlanetModel(
                 "Moon",
-                "Unlock Level 10",
+                "Coming Soon",
                 R.drawable.moon,
                 true));
 
         planetList.add(new PlanetModel(
                 "Venus",
-                "Unlock Level 20",
+                "Coming Soon",
                 R.drawable.venus,
                 true));
 
         planetList.add(new PlanetModel(
                 "Mercury",
-                "Unlock Level 30",
+                "Coming Soon",
                 R.drawable.mercury,
                 true));
 
         planetList.add(new PlanetModel(
                 "Jupiter",
-                "Unlock Level 40",
+                "Coming Soon",
                 R.drawable.jupiter,
                 true));
 
         planetList.add(new PlanetModel(
                 "Saturn",
-                "Unlock Level 60",
+                "Coming Soon",
                 R.drawable.saturn,
                 true));
 
         planetList.add(new PlanetModel(
                 "Uranus",
-                "Unlock Level 80",
+                "Coming Soon",
                 R.drawable.uranus,
                 true));
 
         planetList.add(new PlanetModel(
                 "Neptune",
-                "Unlock Level 100",
+                "Coming Soon",
                 R.drawable.neptune,
                 true));
 
