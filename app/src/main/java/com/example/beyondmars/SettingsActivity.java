@@ -52,7 +52,8 @@ public class SettingsActivity extends AppCompatActivity {
             }
         });
 
-        // boolean musicEnabled = preferences.getBoolean("music", true);
+        MusicManager.stop();
+        // A dedicated looping soundtrack is not bundled yet; the toggle is retained for future music support.
 
         //  if (musicEnabled) {
         // Play background music
@@ -72,6 +73,7 @@ public class SettingsActivity extends AppCompatActivity {
         // Save Music
         switchMusic.setOnCheckedChangeListener((buttonView, isChecked) -> {
             preferences.edit().putBoolean("music", isChecked).apply();
+            if (!isChecked) MusicManager.stop();
             Toast.makeText(this,
                     isChecked ? "Music Enabled" : "Music Disabled",
                     Toast.LENGTH_SHORT).show();
