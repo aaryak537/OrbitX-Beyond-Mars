@@ -374,6 +374,7 @@ public class GameActivity extends AppCompatActivity {
     protected void onDestroy() {
         running = false;
         handler.removeCallbacks(colonyLoop);
+        SoundManager.release();
         super.onDestroy();
     }
 
