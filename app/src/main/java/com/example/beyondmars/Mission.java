@@ -212,8 +212,8 @@ public class Mission {
     public void setProgress(int progress) {
 
 
-        this.progress = progress;
-
+        this.progress = Math.max(0, Math.min(goal, progress));
+        completed = this.progress >= goal;
 
         if(this.progress >= goal) {
 
@@ -236,7 +236,7 @@ public class Mission {
     public void addProgress(int amount) {
 
 
-        progress += amount;
+        progress = (int) Math.min((long) goal, (long) progress + Math.max(0, amount));
 
 
         if(progress >= goal) {
