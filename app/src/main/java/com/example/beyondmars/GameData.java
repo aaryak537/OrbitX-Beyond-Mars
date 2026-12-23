@@ -41,9 +41,28 @@ public final class GameData {
 
     public static void startNewGame(Context context) {
         init(context);
-        prefs.edit().clear().apply();
+        // Give a new colony enough resources to try its first upgrades.
+        prefs.edit()
+                .clear()
+                .putBoolean("SAVE_GAME", true)
+                .putLong("coins", 500L)
+                .putLong("minerals", 100L)
+                .putLong("gems", 0L)
+                .putInt("energy", 100)
+                .putInt("maxEnergy", 100)
+                .putInt("xp", 0)
+                .putInt("level", 1)
+                .putInt("workers", 1)
+                .putInt("workerCost", 100)
+                .putInt("hqLevel", 1)
+                .putInt("solarLevel", 0)
+                .putInt("mineLevel", 0)
+                .putInt("greenhouseLevel", 0)
+                .putInt("oxygenPlantLevel", 0)
+                .putInt("drills", 0)
+                .putInt("rovers", 0)
+                .apply();
         MissionManager.resetAll(context);
-        save(context);
     }
 
     public static void save(Context context) {
