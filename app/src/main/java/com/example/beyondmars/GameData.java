@@ -94,7 +94,8 @@ public final class GameData {
 
     public static void setEnergy(Context context, int energy) {
         init(context);
-        prefs.edit().putInt("energy", Math.max(0, energy)).apply();
+        int safeEnergy = Math.max(0, Math.min(getMaxEnergy(context), energy));
+        prefs.edit().putInt("energy", safeEnergy).apply();
     }
 
     public static void consumeEnergy(Context context, int amount) {
@@ -103,7 +104,12 @@ public final class GameData {
 
     public static void addEnergy(Context context, int amount) {
         init(context);
-        prefs.edit().putInt("energy", getEnergy(context) + Math.max(0, amount)).apply();
+        if (amount <= 0) return;
+        int updatedEnergy = (int) Math.min(
+                (long) getMaxEnergy(context),
+                (long) getEnergy(context) + amount
+        );
+        prefs.edit().putInt("energy", updatedEnergy).apply();
     }
 
     public static void increaseMaxEnergy(Context context, int amount) {
