@@ -166,6 +166,7 @@ public class GameActivity extends AppCompatActivity {
         MissionManager.addProgress(this, 3, 1);
         MissionManager.setProgress(this, 103, GameData.getLevel(this));
 
+        SoundManager.playClick(this);
         animateAstronaut(critical);
         spawnTapParticle(critical);
         vibrate(critical ? 28 : 12);
